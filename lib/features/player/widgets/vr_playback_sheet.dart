@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/data/vr_playback_mode.dart';
 import 'package:sakuramedia/features/player/widgets/vr_playback_labels.dart';
 import 'package:sakuramedia/features/player/providers/vr_player_preference_provider.dart';
@@ -18,6 +19,174 @@ Future<VrPlaybackMode?> showVrPlaybackSheet(BuildContext context) {
     isScrollControlled: true,
     builder: (BuildContext context) => const _VrPlaybackSheet(),
   );
+}
+
+/// 弹出「播放线路」面板，返回用户选中的线路；取消返回 null。
+///
+/// 线路只改写后端签名 play_url 的 delivery 参数，选择立即写入偏好。
+Future<ExternalPlaybackMode?> showVrDeliverySheet(BuildContext context) {
+  return showModalBottomSheet<ExternalPlaybackMode>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (BuildContext context) => const _VrDeliverySheet(),
+  );
+}
+
+class _VrDeliverySheet extends ConsumerWidget {
+  const _VrDeliverySheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.appColors;
+    final spacing = context.appSpacing;
+    final radius = context.appRadius;
+    final preference =
+        ref.watch(vrPlayerPreferenceProvider).asData?.value ??
+        const VrPlayerPreference();
+    final notifier = ref.read(vrPlayerPreferenceProvider.notifier);
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceElevated,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radius.lg)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              spacing.lg,
+              spacing.sm,
+              spacing.lg,
+              spacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: spacing.xxl + spacing.xs,
+                    height: spacing.xs,
+                    decoration: BoxDecoration(
+                      color: colors.borderStrong,
+                      borderRadius: radius.xsBorder,
+                    ),
+                  ),
+                ),
+                SizedBox(height: spacing.md),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        l10n.vrPlayerDeliveryMode,
+                        style: context.appText.subtitle,
+                      ),
+                    ),
+                    AppInteractiveSurface(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Padding(
+                        padding: EdgeInsets.all(spacing.xs),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: context.appComponentTokens.iconSizeMd,
+                          color: context.appTextPalette.secondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: spacing.xs),
+                Text(
+                  l10n.vrPlayerDeliveryHint,
+                  style: context.appText.captionMuted,
+                ),
+                SizedBox(height: spacing.sm),
+                for (final ExternalPlaybackMode mode
+                    in ExternalPlaybackMode.values)
+                  _VrDeliveryOptionRow(
+                    mode: mode,
+                    selected: preference.deliveryMode == mode,
+                    onTap: () {
+                      notifier.selectDeliveryMode(mode);
+                      Navigator.of(context).pop(mode);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VrDeliveryOptionRow extends StatelessWidget {
+  const _VrDeliveryOptionRow({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ExternalPlaybackMode mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    return AppInteractiveSurface(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: spacing.xs),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    vrDeliveryModeLabel(AppLocalizations.of(context), mode),
+                    style: selected
+                        ? context.appText.bodyBold.copyWith(
+                            color: context.appTextPalette.accent,
+                          )
+                        : context.appText.body,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    vrDeliveryModeDescription(
+                      AppLocalizations.of(context),
+                      mode,
+                    ),
+                    style: context.appText.captionMuted,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: context.appOverlayTokens.controlCheckSlotWidth,
+              child: selected
+                  ? Icon(
+                      Icons.check_rounded,
+                      size: context.appOverlayTokens.controlCheckIconSize,
+                      color: context.appTextPalette.accent,
+                    )
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _VrPlaybackSheet extends ConsumerWidget {

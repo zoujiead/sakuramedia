@@ -6095,5 +6095,8 @@
   "vrPlayerError": "VR 播放失败",
   "vrPlayerUnavailable": "当前设备不支持 VR 播放",
   "vrPlayerErrorNoFrames": "片源未能输出画面，请换用 MP4/MOV 或 HLS 直链片源后重试",
-  "@vrPlayerErrorNoFrames": {}
+  "@vrPlayerErrorNoFrames": {},
+  "vrPlayerDeliveryMode": "播放线路",
+  "vrPlayerDeliveryHint": "切换线路会按当前进度重新加载视频。仅对服务端签名播放地址生效，本地或直链片源保持原样。",
+  "vrPlayerDeliverySwitch": "线路"
 }

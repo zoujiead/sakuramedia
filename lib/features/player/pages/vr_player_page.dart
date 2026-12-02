@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
+import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/data/vr_playback_mode.dart';
+import 'package:sakuramedia/features/player/widgets/vr_playback_labels.dart';
 import 'package:sakuramedia/features/player/widgets/vr_playback_sheet.dart';
 import 'package:sakuramedia/features/player/providers/vr_player_preference_provider.dart';
 import 'package:sakuramedia/features/player/data/vr_spherical_controller.dart';
@@ -61,6 +63,10 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
 
   VrSphericalController? _controller;
   late VrPlaybackMode _mode;
+  late ExternalPlaybackMode _deliveryMode;
+  late String _resolvedUrl;
+  Duration _restartPosition = Duration.zero;
+  bool _deliveryInitialized = false;
   final ValueNotifier<bool> _controlsVisible = ValueNotifier<bool>(true);
   Timer? _hideTimer;
   StreamSubscription<void>? _tapSubscription;
@@ -71,6 +77,8 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
   void initState() {
     super.initState();
     _mode = widget.launch.mode;
+    _deliveryMode = ExternalPlaybackMode.followBackend;
+    _resolvedUrl = widget.launch.url;
     enterLandscapePlayerSystemUi();
     _scheduleControlsAutoHide();
   }
@@ -157,6 +165,18 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
     _scheduleControlsAutoHide();
   }
 
+  Future<void> _openDeliverySheet() async {
+    _hideTimer?.cancel();
+    final selected = await showVrDeliverySheet(context);
+    if (!mounted) return;
+    _scheduleControlsAutoHide();
+    if (selected == null || selected == _deliveryMode) return;
+    // 偏好写入触发 build 里的 _syncDeliveryMode：按当前进度重建原生视图。
+    await ref
+        .read(vrPlayerPreferenceProvider.notifier)
+        .selectDeliveryMode(selected);
+  }
+
   Future<void> _handleResetView() async {
     await _controller?.resetView();
     _scheduleControlsAutoHide();
@@ -189,6 +209,8 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
     final preference =
         ref.watch(vrPlayerPreferenceProvider).asData?.value ??
         const VrPlayerPreference();
+    // 线路首次随偏好加载，之后每次切换都用当前进度重建原生视图。
+    _syncDeliveryMode(preference.deliveryMode);
 
     return wrapWithPlayerImmersiveOverlay(
       Scaffold(
@@ -197,10 +219,11 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
           fit: StackFit.expand,
           children: <Widget>[
             VrSphericalView(
-              url: widget.launch.url,
+              key: ValueKey<String>('vr-${_resolvedUrl}'),
+              url: _resolvedUrl,
               headers: widget.launch.headers,
               mode: _mode,
-              startPosition: widget.launch.startPosition,
+              startPosition: _restartPosition,
               controlMode: preference.controlMode,
               stereoDisplay: preference.stereoDisplay,
               horizontalFovDegrees: preference.horizontalFovDegrees,
@@ -224,6 +247,21 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
         ),
       ),
     );
+  }
+
+  /// 让原生视图的播放地址跟随线路偏好。
+  ///
+  /// url 是 PlatformView 的创建参数，切换必须重建：这里记下切换瞬间的进度，
+  /// 新视图用 [ValueKey] + 新 url 重建并从该进度续播，退出回传不受影响。
+  void _syncDeliveryMode(ExternalPlaybackMode target) {
+    if (_deliveryInitialized && target == _deliveryMode) return;
+    if (_deliveryInitialized) {
+      _restartPosition =
+          _controller?.snapshot.value.position ?? widget.launch.startPosition;
+    }
+    _deliveryInitialized = true;
+    _deliveryMode = target;
+    _resolvedUrl = target.applyToUrl(widget.launch.url);
   }
 
   Widget _buildStatusOverlay() {
@@ -274,10 +312,12 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
+        // 遮罩只负责视觉渐变，手势全部透传给底层 PlatformView：
+        // 拖动/捏合用于转动视角与缩放 FOV，单击由原生 tap 上报负责控制层显隐。
+        // 若这里用 HitTestBehavior.opaque 的 GestureDetector，会在控制层显示期间
+        // 吞掉所有触摸，导致原生收不到 pan/pinch，表现为「控制条在就不能拖视角」。
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _toggleControls,
+          child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -320,6 +360,11 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    MoviePlayerControlTextButton(
+                      label: '${l10n.vrPlayerDeliverySwitch}: ${vrDeliveryModeLabel(l10n, _deliveryMode)}',
+                      active: _deliveryMode != ExternalPlaybackMode.followBackend,
+                      onTap: _openDeliverySheet,
                     ),
                     MoviePlayerControlTextButton(
                       label: vrPlaybackModeLabel(l10n, _mode),

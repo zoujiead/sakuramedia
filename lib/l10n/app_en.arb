@@ -5942,5 +5942,8 @@
   "vrPlayerError": "VR playback failed",
   "vrPlayerUnavailable": "VR playback is not supported on this device",
   "vrPlayerErrorNoFrames": "No video frames from this source. Try an MP4/MOV or HLS stream instead.",
-  "@vrPlayerErrorNoFrames": {}
+  "@vrPlayerErrorNoFrames": {},
+  "vrPlayerDeliveryMode": "Playback route",
+  "vrPlayerDeliveryHint": "Switching routes reloads the video from the current position. This only applies to server-signed play URLs; local or direct sources stay unchanged.",
+  "vrPlayerDeliverySwitch": "Route"
 }

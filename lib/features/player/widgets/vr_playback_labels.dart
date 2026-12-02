@@ -1,3 +1,4 @@
+import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/data/vr_playback_mode.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
@@ -32,5 +33,27 @@ String vrStereoDisplayLabel(AppLocalizations l10n, VrStereoDisplay display) {
   return switch (display) {
     VrStereoDisplay.singleEye => l10n.vrPlayerStereoDisplaySingle,
     VrStereoDisplay.splitEyes => l10n.vrPlayerStereoDisplaySplit,
+  };
+}
+
+/// 播放线路短标签，复用外部播放器的既有文案，避免重复维护。
+String vrDeliveryModeLabel(AppLocalizations l10n, ExternalPlaybackMode mode) {
+  return switch (mode) {
+    ExternalPlaybackMode.followBackend => l10n.externalPlayerModeFollowBackendTitle,
+    ExternalPlaybackMode.proxy => l10n.externalPlayerModeProxyTitle,
+    ExternalPlaybackMode.redirect => l10n.externalPlayerModeRedirectTitle,
+  };
+}
+
+/// 播放线路说明文字（面板副标题）。
+String vrDeliveryModeDescription(
+  AppLocalizations l10n,
+  ExternalPlaybackMode mode,
+) {
+  return switch (mode) {
+    ExternalPlaybackMode.followBackend =>
+      l10n.externalPlayerModeFollowBackendDescription,
+    ExternalPlaybackMode.proxy => l10n.externalPlayerModeProxyDescription,
+    ExternalPlaybackMode.redirect => l10n.externalPlayerModeRedirectDescription,
   };
 }
