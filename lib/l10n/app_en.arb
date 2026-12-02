@@ -5918,5 +5918,27 @@
         "type": "int"
       }
     }
-  }
+  },
+  "vrPlayerEnter": "VR spherical playback",
+  "vrPlayerExit": "Exit VR",
+  "vrPlayerPlaybackMode": "Playback mode",
+  "vrPlayerControlMode": "Controls",
+  "vrPlayerStereoDisplay": "Display",
+  "vrPlayerModeNormal2d": "Normal 2D playback",
+  "vrPlayerMode360Mono": "360 mono",
+  "vrPlayerMode360SideBySide": "360 side by side",
+  "vrPlayerMode360TopBottom": "360 top bottom",
+  "vrPlayerMode180Mono": "180 mono",
+  "vrPlayerMode180SideBySide": "180 side by side",
+  "vrPlayerMode180TopBottom": "180 top bottom",
+  "vrPlayerControlTouch": "Drag the picture",
+  "vrPlayerControlGyro": "Follow gyroscope",
+  "vrPlayerControlBoth": "Finger and gyroscope together",
+  "vrPlayerStereoDisplaySingle": "Single eye (phone screen)",
+  "vrPlayerStereoDisplaySplit": "Split eyes (VR headset)",
+  "vrPlayerResetView": "Recenter",
+  "vrPlayerPlay": "Play",
+  "vrPlayerPause": "Pause",
+  "vrPlayerError": "VR playback failed",
+  "vrPlayerUnavailable": "VR playback is not supported on this device"
 }

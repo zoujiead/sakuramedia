@@ -7,6 +7,12 @@ import UIKit
     _ engineBridge: FlutterImplicitEngineBridge
   ) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // 应用内 VR 球面播放的 PlatformView 工厂（见 VRSphericalPlayer.swift）。
+    if let registrar = engineBridge.pluginRegistry.registrar(
+      forPlugin: "VRSphericalPlugin"
+    ) {
+      VRSphericalPlugin.register(with: registrar)
+    }
   }
 
   override func application(

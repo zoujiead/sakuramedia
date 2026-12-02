@@ -13,6 +13,10 @@ import 'package:sakuramedia/core/media/playback_user_agent.dart';
 import 'package:sakuramedia/core/media/providers/player_subtitle_preference_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_vr_button.dart';
+import 'package:sakuramedia/features/player/data/vr_playback_mode.dart';
+import 'package:sakuramedia/features/player/widgets/vr_playback_sheet.dart';
+import 'package:sakuramedia/features/player/pages/vr_player_page.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
@@ -788,23 +792,72 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     }
   }
 
+  /// 进入应用内 VR 球面播放（仅 iOS）。
+  ///
+  /// 球面重投影由原生 Metal 渲染器完成，需要把解码也交给原生 AVPlayer，
+  /// 因此先暂停 media_kit 播放器（避免两路音频同时出声），退出 VR 后回到
+  /// 原位继续用原播放器播放。播放地址与请求头原样透传，不做二次解析，
+  /// 115 直链这类带时效的地址不会因为进 VR 而失效。
+  Future<void> _openVrPlayer() async {
+    final selectedMode = await showVrPlaybackSheet(context);
+    if (!mounted || selectedMode == null || !selectedMode.isVr) return;
+    final wasPlaying = _player.state.playing;
+    final startPosition = _player.state.position;
+    await _player.pause();
+    if (!mounted) return;
+    final exitPosition = await Navigator.of(context).push<Duration>(
+      PageRouteBuilder<Duration>(
+        opaque: true,
+        barrierColor: Colors.black,
+        transitionDuration: const Duration(milliseconds: 200),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (_, _, _) => VrPlayerPage(
+          launch: VrPlayerLaunch(
+            url: widget.resolvedUrl,
+            headers: <String, String>{'User-Agent': moviePlayerUserAgent},
+            title: widget.movieNumber,
+            startPosition: startPosition,
+            mode: selectedMode,
+            onPositionChanged: _callbacks.onPositionChanged,
+            onPlayingChanged: _callbacks.onPlayingChanged,
+          ),
+        ),
+        transitionsBuilder:
+            (_, Animation<double> animation, _, Widget child) =>
+                FadeTransition(opacity: animation, child: child),
+      ),
+    );
+    if (!mounted) return;
+    if (exitPosition != null) {
+      await _player.seek(exitPosition);
+    }
+    if (wasPlaying) {
+      await _player.play();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final subtitlePreference =
         ref.watch(playerSubtitlePreferenceControllerProvider).value ??
         const PlayerSubtitlePreference();
+    final vrEntryControls = <Widget>[
+      if (isVrPlaybackSupported) MoviePlayerVrButton(onPressed: _openVrPlayer),
+    ];
     final topControls = buildMoviePlayerTopControls(
       movieNumber: widget.movieNumber,
       onBackPressed: _callbacks.onBackPressed,
       onInfoPressed: _toggleInfoSideDrawer,
       compact: widget.compactControls,
+      trailingControls: vrEntryControls,
       orientationLock: widget.orientationLock,
     );
     final fullscreenTopControls = buildMoviePlayerTopControls(
       movieNumber: widget.movieNumber,
       onBackPressed: _callbacks.onBackPressed,
       compact: widget.compactControls,
+      trailingControls: vrEntryControls,
       orientationLock: widget.orientationLock,
     );
     final mobileBottomControls = buildMoviePlayerMobileBottomControls(
