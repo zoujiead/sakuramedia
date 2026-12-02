@@ -6071,5 +6071,29 @@
         "type": "int"
       }
     }
-  }
+  },
+  "vrPlayerEnter": "VR 球面播放",
+  "vrPlayerExit": "退出 VR",
+  "vrPlayerPlaybackMode": "播放模式",
+  "vrPlayerControlMode": "控制方式",
+  "vrPlayerStereoDisplay": "显示方式",
+  "vrPlayerModeNormal2d": "普通 2D 播放",
+  "vrPlayerMode360Mono": "360 全景",
+  "vrPlayerMode360SideBySide": "360 左右",
+  "vrPlayerMode360TopBottom": "360 上下",
+  "vrPlayerMode180Mono": "180 全景",
+  "vrPlayerMode180SideBySide": "180 左右",
+  "vrPlayerMode180TopBottom": "180 上下",
+  "vrPlayerControlTouch": "手指拖动画面",
+  "vrPlayerControlGyro": "跟随陀螺仪",
+  "vrPlayerControlBoth": "手指和陀螺仪同时启用",
+  "vrPlayerStereoDisplaySingle": "单眼（手机直接观看）",
+  "vrPlayerStereoDisplaySplit": "双眼分屏（VR 眼镜）",
+  "vrPlayerResetView": "重置视角",
+  "vrPlayerPlay": "播放",
+  "vrPlayerPause": "暂停",
+  "vrPlayerError": "VR 播放失败",
+  "vrPlayerUnavailable": "当前设备不支持 VR 播放",
+  "vrPlayerErrorNoFrames": "片源未能输出画面，请换用 MP4/MOV 或 HLS 直链片源后重试",
+  "@vrPlayerErrorNoFrames": {}
 }
