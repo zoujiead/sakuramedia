@@ -798,17 +798,20 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
   /// 因此先暂停 media_kit 播放器（避免两路音频同时出声），退出 VR 后回到
   /// 原位继续用原播放器播放。
   ///
-  /// 播放地址优先取[_player]当前实际送往解码器的地址：115 等 provider 走
-  /// 进程内 loopback Range 代理，代理会话里已保存官方 UA / Referer 并负责
-  /// Range 与并发闸门。若把原始签名地址直接交给 AVPlayer 会绕过这层代理，
-  /// 表现为一直缓冲/取不到帧。走代理时不再下发自定义头，避免覆盖会话内的 UA。
+  /// 地址与请求头沿用普通播放器的成功配方：用后端签名地址本身（不要把
+  /// Dart 进程内 loopback 代理地址交给原生 AVPlayer，它访问不到该地址，
+  /// 会直接报 "Cannot Open"），并按 provider 选 UA——115 官方 c=0 直链
+  /// 绑定官方 UA，换默认 UA 会 403 / 取不到帧。
   Future<void> _openVrPlayer() async {
     final selectedMode = await showVrPlaybackSheet(context);
     if (!mounted || selectedMode == null || !selectedMode.isVr) return;
     final wasPlaying = _player.state.playing;
     final startPosition = _player.state.position;
-    final effectiveUrl = _player.activePlaybackUrl(widget.resolvedUrl);
-    final usesLocalProxy = _player.activePlaybackProxyKey != null;
+    final headers = <String, String>{
+      'User-Agent': playbackUserAgentForProvider(widget.playerProviderKey),
+      if (widget.playerProviderKey == cloud115PlaybackProviderKey)
+        'Referer': 'https://115.com/',
+    };
     await _player.pause();
     if (!mounted) return;
     final exitPosition = await Navigator.of(context).push<Duration>(
@@ -819,10 +822,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
         reverseTransitionDuration: const Duration(milliseconds: 200),
         pageBuilder: (_, _, _) => VrPlayerPage(
           launch: VrPlayerLaunch(
-            url: effectiveUrl,
-            headers: usesLocalProxy
-                ? const <String, String>{}
-                : <String, String>{'User-Agent': moviePlayerUserAgent},
+            url: widget.resolvedUrl,
+            headers: headers,
             title: widget.movieNumber,
             startPosition: startPosition,
             mode: selectedMode,

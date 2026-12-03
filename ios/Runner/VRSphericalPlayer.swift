@@ -817,11 +817,25 @@ final class VRSphericalPlatformView: NSObject, FlutterPlatformView {
         case .readyToPlay:
             applyStartupSeekIfNeeded()
         case .failed:
-            notifyStartupError(item?.error?.localizedDescription ?? "item_failed")
+            notifyStartupError(describeItemError())
         default:
             break
         }
         emitState()
+    }
+
+    /// 把 AVFoundation 错误展开成可定位的文本。
+    ///
+    /// `localizedDescription` 常只给出 "Cannot Open" 这类无信息量的文案，
+    /// 带上 error domain / code 后才能在实机反馈里区分是 URL 打不开、
+    /// 403、还是不支持的媒体类型，避免反复盲改。
+    private func describeItemError() -> String {
+        guard let error = item?.error else { return "item_failed" }
+        let nsError = error as NSError
+        let domain = nsError.domain
+        let code = nsError.code
+        let desc = error.localizedDescription
+        return "\(desc) [\(domain) \(code)]"
     }
 
     private func applyStartupSeekIfNeeded() {
