@@ -10,7 +10,7 @@ permissions:
 jobs:
   build-and-release:
     name: Build iOS IPA and publish release
-    runs-on: macos-latest
+    runs-on: macos-14
 
     env:
       ARCHIVE_NAME: sakuramedia-ios-${{ github.ref_name }}-sidestore-ready.ipa
