@@ -83,6 +83,22 @@ class ThrottlingPlayer extends Player {
     return Uri.tryParse(playlist.medias[index].uri)?.queryParameters['k'];
   }
 
+  /// 当前媒体实际送往解码器的地址。
+  ///
+  /// 115 等 provider 走本地 loopback 代理时，这里是 `http://127.0.0.1/...`，
+  /// 代理会话内已保存官方 UA / Referer 并负责 Range、并发闸门。应用内 VR
+  /// 用 AVPlayer 直连时必须复用这个地址，否则会绕过代理导致 115 直连取不到帧。
+  /// 未走代理时回落到调用方给出的原始地址。
+  String activePlaybackUrl(String fallbackUrl) {
+    final playlist = state.playlist;
+    final index = playlist.index;
+    if (index < 0 || index >= playlist.medias.length) {
+      return fallbackUrl;
+    }
+    final uri = playlist.medias[index].uri;
+    return uri.isNotEmpty ? uri : fallbackUrl;
+  }
+
   /// 解析当前媒体对应的外挂分轨音频地址。
   ///
   /// 走本地 Range 代理时复用当前已打开的 loopback 会话并附带音频角色参数，

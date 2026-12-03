@@ -796,13 +796,19 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
   ///
   /// 球面重投影由原生 Metal 渲染器完成，需要把解码也交给原生 AVPlayer，
   /// 因此先暂停 media_kit 播放器（避免两路音频同时出声），退出 VR 后回到
-  /// 原位继续用原播放器播放。播放地址与请求头原样透传，不做二次解析，
-  /// 115 直链这类带时效的地址不会因为进 VR 而失效。
+  /// 原位继续用原播放器播放。
+  ///
+  /// 播放地址优先取[_player]当前实际送往解码器的地址：115 等 provider 走
+  /// 进程内 loopback Range 代理，代理会话里已保存官方 UA / Referer 并负责
+  /// Range 与并发闸门。若把原始签名地址直接交给 AVPlayer 会绕过这层代理，
+  /// 表现为一直缓冲/取不到帧。走代理时不再下发自定义头，避免覆盖会话内的 UA。
   Future<void> _openVrPlayer() async {
     final selectedMode = await showVrPlaybackSheet(context);
     if (!mounted || selectedMode == null || !selectedMode.isVr) return;
     final wasPlaying = _player.state.playing;
     final startPosition = _player.state.position;
+    final effectiveUrl = _player.activePlaybackUrl(widget.resolvedUrl);
+    final usesLocalProxy = _player.activePlaybackProxyKey != null;
     await _player.pause();
     if (!mounted) return;
     final exitPosition = await Navigator.of(context).push<Duration>(
@@ -813,8 +819,10 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
         reverseTransitionDuration: const Duration(milliseconds: 200),
         pageBuilder: (_, _, _) => VrPlayerPage(
           launch: VrPlayerLaunch(
-            url: widget.resolvedUrl,
-            headers: <String, String>{'User-Agent': moviePlayerUserAgent},
+            url: effectiveUrl,
+            headers: usesLocalProxy
+                ? const <String, String>{}
+                : <String, String>{'User-Agent': moviePlayerUserAgent},
             title: widget.movieNumber,
             startPosition: startPosition,
             mode: selectedMode,

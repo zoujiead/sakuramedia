@@ -274,10 +274,12 @@ class _VrPlayerPageState extends ConsumerState<VrPlayerPage> {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
+        // 遮罩只负责视觉渐变，手势全部透传给底层 PlatformView：
+        // 拖动/捏合用于转动视角与缩放 FOV，单击由原生 tap 上报负责控制层显隐。
+        // 若这里用 HitTestBehavior.opaque 的 GestureDetector，会在控制层显示期间
+        // 吞掉所有触摸，导致原生收不到 pan/pinch，表现为「控制条在就不能拖视角」。
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _toggleControls,
+          child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
